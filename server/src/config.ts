@@ -22,6 +22,7 @@ const envSchema = z.object({
   ZHENGFANG_USERNAME: z.string().optional().default(''),
   ZHENGFANG_PASSWORD: z.string().optional().default(''),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+  COOKIE_SECURE: z.enum(['true', 'false']).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
