@@ -24,6 +24,9 @@ export default function Layout() {
           <NavLink to="/classrooms" className={({ isActive }) => (isActive ? 'active' : '')}>
             空教室查询
           </NavLink>
+          <NavLink to="/agent" className={({ isActive }) => (isActive ? 'active' : '')}>
+            智能助手
+          </NavLink>
         </nav>
         <div className="user-area">
           <span className="user-name">{user?.name}</span>
