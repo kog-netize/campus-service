@@ -13,3 +13,5 @@ coverage/
 .idea/
 .vscode/
 *.tsbuildinfo
+_tmp_sched/
+工作区临时文件（含测试脚本，不入仓库）
