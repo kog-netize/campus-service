@@ -8,10 +8,11 @@ import {
 import { DAY_LABELS, type Course } from '../types';
 import { parseScheduleText, type ParsedCourse } from '../scheduleParser';
 import { recognizeLocal, parseOcrLines } from '../localOcr';
+import { parseScheduleDocument, readDocument } from '../docParser';
 
 const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8];
 
-type ImportTab = 'text' | 'photo';
+type ImportTab = 'text' | 'photo' | 'doc';
 
 export default function SchedulePage() {
   const [term, setTerm] = useState('');
@@ -27,6 +28,11 @@ export default function SchedulePage() {
   const [recognizeProgress, setRecognizeProgress] = useState(0);
   const [rawLines, setRawLines] = useState<string[]>([]);
 
+  // 文档导入状态
+  const [docName, setDocName] = useState('');
+  const [docTerm, setDocTerm] = useState('');
+  const docInputRef = useRef<HTMLInputElement>(null);
+
   // 共用的可编辑预览
   const [parsed, setParsed] = useState<ParsedCourse[] | null>(null);
   const [skipped, setSkipped] = useState(0);
@@ -40,7 +46,7 @@ export default function SchedulePage() {
   });
 
   const importMutation = useMutation({
-    mutationFn: () => importSchedule(data?.term || term || '2026-2027-1', parsed ?? []),
+    mutationFn: () => importSchedule(docTerm || data?.term || term || '2026-2027-1', parsed ?? []),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['schedule'] });
       resetImport();
@@ -64,6 +70,8 @@ export default function SchedulePage() {
     setRawText('');
     setImagePreview('');
     setRawLines([]);
+    setDocName('');
+    setDocTerm('');
     setParsed(null);
     setSkipped(0);
     setImportError('');
@@ -124,6 +132,25 @@ export default function SchedulePage() {
     }
   };
 
+  const handleSelectDoc = async (file?: File) => {
+    if (!file) return;
+    setImportError('');
+    try {
+      const text = await readDocument(file);
+      const result = parseScheduleDocument(text);
+      setDocName(file.name);
+      setDocTerm(result.term);
+      setParsed(result.courses);
+      setSkipped(result.skipped);
+      setRawLines([]);
+      if (result.courses.length === 0) {
+        setImportError('没有从文档中解析出课程。请确认这是正方教务导出的课表文档（.doc/.rtf），或改用文字粘贴导入。');
+      }
+    } catch (e) {
+      setImportError((e as Error).message);
+    }
+  };
+
   const updateCourse = (index: number, field: keyof ParsedCourse, value: string | number) => {
     setParsed((prev) => {
       if (!prev) return prev;
@@ -172,6 +199,10 @@ export default function SchedulePage() {
               className={`import-tab ${tab === 'photo' ? 'active' : ''}`}
               onClick={() => { setTab('photo'); setParsed(null); setImportError(''); }}
             >照片识别</button>
+            <button
+              className={`import-tab ${tab === 'doc' ? 'active' : ''}`}
+              onClick={() => { setTab('doc'); setParsed(null); setImportError(''); }}
+            >文档导入</button>
           </div>
 
           {tab === 'text' ? (
@@ -191,7 +222,7 @@ export default function SchedulePage() {
                 <button className="btn-ghost" onClick={handleParseText} disabled={!rawText.trim()}>解析预览</button>
               </div>
             </div>
-          ) : (
+          ) : tab === 'photo' ? (
             <div className="import-source">
               <p className="muted">
                 上传正方教务课表截图 → 在本机自动识别（不上传服务器）→ 下方核对修正 → 确认导入。首次识别需下载中文识别包，请稍候；识别可能有误差，请务必核对。
@@ -216,6 +247,24 @@ export default function SchedulePage() {
                   </button>
                 </div>
               )}
+            </div>
+          ) : (
+            <div className="import-source">
+              <p className="muted">
+                上传正方教务导出的课表文档（.doc / .rtf / .txt）→ 在本机自动解析（不上传服务器）→ 下方核对修正 → 确认导入。
+                同一门课不同周次/教室会自动合并，可再手动调整。
+              </p>
+              <input
+                ref={docInputRef}
+                type="file"
+                accept=".doc,.rtf,.txt"
+                className="hidden-file-input"
+                onChange={(e) => handleSelectDoc(e.target.files?.[0])}
+              />
+              <button className="btn-ghost" onClick={() => docInputRef.current?.click()}>
+                {docName ? `重新选择文档（当前：${docName}）` : '选择课表文档'}
+              </button>
+              {docTerm && <div className="doc-term-badge">识别到学期：{docTerm}</div>}
             </div>
           )}
 
