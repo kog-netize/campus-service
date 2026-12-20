@@ -73,9 +73,17 @@ button, input, select { font-family: inherit; font-size: 14px; }
 }
 
 .schedule-grid {
-  display: grid; grid-template-columns: 60px repeat(5, 1fr); gap: 6px;
+  display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); gap: 6px;
   background: var(--card); padding: 16px; border-radius: 14px; border: 1px solid var(--border);
 }
+.week-nav {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap;
+}
+.week-nav .week-current {
+  font-weight: 700; color: var(--primary); font-size: 15px; min-width: 76px; text-align: center;
+}
+.week-nav select { padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+.week-nav .week-count { color: var(--muted); font-size: 13px; margin-left: 4px; }
 .grid-corner, .grid-day, .grid-period {
   background: #f8fafc; border-radius: 6px; padding: 10px;
   text-align: center; font-weight: 600; font-size: 13px; color: var(--muted);
