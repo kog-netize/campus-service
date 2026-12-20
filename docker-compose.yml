@@ -20,6 +20,10 @@ services:
       TENCENT_OCR_SECRET_ID: ${TENCENT_OCR_SECRET_ID:-}
       TENCENT_OCR_SECRET_KEY: ${TENCENT_OCR_SECRET_KEY:-}
       TENCENT_OCR_REGION: ${TENCENT_OCR_REGION:-ap-guangzhou}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
+      TERM_START_DATE: ${TERM_START_DATE:-2026-09-07}
       LOG_LEVEL: info
     volumes:
       - campus-data:/app/data
