@@ -168,7 +168,10 @@ export async function recognizeLocal(
   const { createWorker } = await import('tesseract.js');
   const worker = await createWorker('chi_sim', 1, {
     langPath: '/tesseract/langs',
+    workerPath: '/tesseract/worker.min.js',
+    corePath: '/tesseract/core',
     gzip: true,
+    workerBlobURL: false,
     logger: (m) => {
       if (m.status === 'recognizing text' && onProgress) onProgress(m.progress, m.status);
     },
