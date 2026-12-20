@@ -1,4 +1,4 @@
-name: Build & Deploy to Tencent Cloud CVM
+name: Build & Push Image
 
 on:
   push:
@@ -33,19 +33,5 @@ jobs:
             ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}:latest
             ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
 
-  deploy:
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    steps:
-      - name: SSH 到腾讯云 CVM 拉取并重启
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.CVM_HOST }}
-          username: ${{ secrets.CVM_USER }}
-          key: ${{ secrets.CVM_SSH_KEY }}
-          script: |
-            echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            docker pull ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}:latest
-            cd /opt/campus-service
-            docker compose up -d
-            docker image prune -f
+      # 服务器上的 Watchtower 会在 60 秒内自动检测并拉取新镜像重启，
+      # 因此无需在此配置 SSH 私钥。详见 deploy-server.sh。

@@ -1,7 +1,6 @@
 services:
   campus-service:
-    build: .
-    image: campus-service:latest
+    image: ghcr.io/kog-netize/campus-service:latest
     container_name: campus-service
     restart: unless-stopped
     ports:
