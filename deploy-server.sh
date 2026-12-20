@@ -70,9 +70,17 @@ services:
       - campus-data:/app/data
 COMPOSE
 
-# 6. 拉取并启动应用
+# 6. 拉取并启动应用（GHCR 若为私有包，用 GHCR_TOKEN 登录）
 echo "[6/7] 拉取镜像并启动应用..."
-docker compose pull
+if [ -n "${GHCR_TOKEN:-}" ]; then
+  echo "      使用 GHCR_TOKEN 登录..."
+  echo "$GHCR_TOKEN" | docker login ghcr.io -u kog-netize --password-stdin
+fi
+if ! docker compose pull; then
+  echo "      匿名拉取失败，镜像可能为私有。请设置 GHCR_TOKEN 后重试："
+  echo "      GHCR_TOKEN=<你的PAT> bash deploy-server.sh"
+  exit 1
+fi
 docker compose up -d
 
 # 7. 启动 Watchtower：以后 GitHub 推送新镜像会自动拉取重启
