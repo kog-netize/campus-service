@@ -27,6 +27,10 @@ const envSchema = z.object({
   TENCENT_OCR_SECRET_ID: z.string().optional().default(''),
   TENCENT_OCR_SECRET_KEY: z.string().optional().default(''),
   TENCENT_OCR_REGION: z.string().default('ap-guangzhou'),
+  // 大模型智能体（DeepSeek，OpenAI 兼容协议）。未配置 Key 时智能体接口返回明确提示。
+  DEEPSEEK_API_KEY: z.string().optional().default(''),
+  DEEPSEEK_BASE_URL: z.string().default('https://api.deepseek.com'),
+  DEEPSEEK_MODEL: z.string().default('deepseek-chat'),
 });
 
 const parsed = envSchema.safeParse(process.env);
