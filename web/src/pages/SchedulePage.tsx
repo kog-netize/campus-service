@@ -4,10 +4,10 @@ import {
   clearImportedSchedule,
   getSchedule,
   importSchedule,
-  recognizeScheduleImage,
 } from '../api/queries';
 import { DAY_LABELS, type Course } from '../types';
 import { parseScheduleText, type ParsedCourse } from '../scheduleParser';
+import { recognizeLocal, parseOcrLines } from '../localOcr';
 
 const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -23,8 +23,8 @@ export default function SchedulePage() {
 
   // 照片导入状态
   const [imagePreview, setImagePreview] = useState('');
-  const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
   const [recognizing, setRecognizing] = useState(false);
+  const [recognizeProgress, setRecognizeProgress] = useState(0);
   const [rawLines, setRawLines] = useState<string[]>([]);
 
   // 共用的可编辑预览
@@ -63,7 +63,6 @@ export default function SchedulePage() {
     setShowImport(false);
     setRawText('');
     setImagePreview('');
-    setImageSize(null);
     setRawLines([]);
     setParsed(null);
     setSkipped(0);
@@ -90,8 +89,7 @@ export default function SchedulePage() {
       setImagePreview(dataUrl);
       const img = new Image();
       img.onload = () => {
-        setImageSize({ width: img.naturalWidth, height: img.naturalHeight });
-        // 大图等比压缩到宽 1600，减少传输与识别耗时
+        // 大图等比压缩到宽 1600，减少本地识别耗时
         const maxW = 1600;
         const scale = img.naturalWidth > maxW ? maxW / img.naturalWidth : 1;
         const canvas = document.createElement('canvas');
@@ -99,7 +97,6 @@ export default function SchedulePage() {
         canvas.height = Math.round(img.naturalHeight * scale);
         canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
         setImagePreview(canvas.toDataURL('image/jpeg', 0.9));
-        setImageSize({ width: canvas.width, height: canvas.height });
       };
       img.src = dataUrl;
     };
@@ -109,17 +106,19 @@ export default function SchedulePage() {
   const handleRecognize = async () => {
     if (!imagePreview) return;
     setRecognizing(true);
+    setRecognizeProgress(0);
     setImportError('');
     try {
-      const result = await recognizeScheduleImage(imagePreview, imageSize ?? undefined);
-      setParsed(result.courses);
-      setRawLines(result.rawLines);
+      const { lines, width, height } = await recognizeLocal(imagePreview, (p) => setRecognizeProgress(p));
+      const courses = parseOcrLines(lines, width, height);
+      setParsed(courses);
+      setRawLines(lines.map((l) => l.text));
       setSkipped(0);
-      if (result.courses.length === 0) {
+      if (courses.length === 0) {
         setImportError('没有从照片中识别出课程，请换一张更清晰的截图，或用文字粘贴导入。');
       }
     } catch (e) {
-      setImportError((e as Error).message);
+      setImportError('识别失败：' + (e as Error).message);
     } finally {
       setRecognizing(false);
     }
@@ -195,7 +194,7 @@ export default function SchedulePage() {
           ) : (
             <div className="import-source">
               <p className="muted">
-                上传正方教务课表截图 → 自动识别 → 下方核对修正 → 确认导入。识别可能有误差，请务必核对。
+                上传正方教务课表截图 → 在本机自动识别（不上传服务器）→ 下方核对修正 → 确认导入。首次识别需下载中文识别包，请稍候；识别可能有误差，请务必核对。
               </p>
               <input
                 ref={fileInputRef}
@@ -211,7 +210,9 @@ export default function SchedulePage() {
                 <div className="image-preview-wrap">
                   <img src={imagePreview} alt="课表预览" className="image-preview" />
                   <button className="btn-primary" onClick={handleRecognize} disabled={recognizing}>
-                    {recognizing ? '识别中…' : '开始识别'}
+                    {recognizing
+                      ? `识别中… ${recognizeProgress > 0 ? Math.round(recognizeProgress * 100) + '%' : '加载识别包'}`
+                      : '开始识别'}
                   </button>
                 </div>
               )}

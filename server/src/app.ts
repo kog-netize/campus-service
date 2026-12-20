@@ -29,9 +29,11 @@ export function createApp(): express.Express {
         'font-src': ["'self'", 'https:', 'data:'],
         'form-action': ["'self'"],
         'frame-ancestors': ["'self'"],
-        'img-src': ["'self'", 'data:'],
+        'img-src': ["'self'", 'data:', 'blob:'],
         'object-src': ["'none'"],
-        'script-src': ["'self'"],
+        // Tesseract.js 用 blob worker 加载识别内核，需放行 blob: 与 wasm
+        'script-src': ["'self'", "'unsafe-eval'", 'blob:'],
+        'worker-src': ["'self'", 'blob:'],
         'script-src-attr': ["'none'"],
         'style-src': ["'self'", "'unsafe-inline'", 'https:'],
         // helmet 默认会合并该指令，必须显式设为 null 才能在 HTTP 站点移除它
