@@ -18,7 +18,27 @@ export function createApp(): express.Express {
   const app = express();
 
   app.disable('x-powered-by');
-  app.use(helmet());
+  // upgrade-insecure-requests 会让浏览器把 HTTP 资源升级为 HTTPS；纯 HTTP 部署下
+  // 前端 JS/CSS 会被升级到不存在的 HTTPS 端点，导致白屏。仅在 HTTPS 站点启用。
+  const isSecureOrigin = config.WEB_ORIGIN.startsWith('https://');
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        'default-src': ["'self'"],
+        'base-uri': ["'self'"],
+        'font-src': ["'self'", 'https:', 'data:'],
+        'form-action': ["'self'"],
+        'frame-ancestors': ["'self'"],
+        'img-src': ["'self'", 'data:'],
+        'object-src': ["'none'"],
+        'script-src': ["'self'"],
+        'script-src-attr': ["'none'"],
+        'style-src': ["'self'", "'unsafe-inline'", 'https:'],
+        // helmet 默认会合并该指令，必须显式设为 null 才能在 HTTP 站点移除它
+        'upgrade-insecure-requests': isSecureOrigin ? [] : null,
+      },
+    },
+  }));
   app.use(cors({
     origin: config.WEB_ORIGIN.split(',').map((o) => o.trim()),
     credentials: true,
