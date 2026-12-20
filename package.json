@@ -1,0 +1,20 @@
+{
+  "name": "campus-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "校园服务 - 课表 / 空教室查询（对接正方教务，网关适配器模式）",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w server",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w server && npm run build -w web",
+    "start": "npm run start -w server",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w web"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

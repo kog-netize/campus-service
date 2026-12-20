@@ -1,0 +1,26 @@
+services:
+  campus-service:
+    build: .
+    image: campus-service:latest
+    container_name: campus-service
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      HOST: 0.0.0.0
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost}
+      DATABASE_PATH: /app/data/campus.db
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?请在 .env 设置 JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?请在 .env 设置 JWT_REFRESH_SECRET}
+      ACADEMIC_ADAPTER: ${ACADEMIC_ADAPTER:-mock}
+      ZHENGFANG_BASE_URL: ${ZHENGFANG_BASE_URL:-}
+      ZHENGFANG_USERNAME: ${ZHENGFANG_USERNAME:-}
+      ZHENGFANG_PASSWORD: ${ZHENGFANG_PASSWORD:-}
+      LOG_LEVEL: info
+    volumes:
+      - campus-data:/app/data
+
+volumes:
+  campus-data:
