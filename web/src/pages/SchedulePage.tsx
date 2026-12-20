@@ -9,8 +9,9 @@ import { DAY_LABELS, type Course } from '../types';
 import { parseScheduleText, type ParsedCourse } from '../scheduleParser';
 import { recognizeLocal, parseOcrLines } from '../localOcr';
 import { parseScheduleDocument, readDocument } from '../docParser';
+import { isActiveInWeek, inferMaxWeek } from '../weekUtils';
 
-const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8];
+const PERIODS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 type ImportTab = 'text' | 'photo' | 'doc';
 
@@ -32,6 +33,9 @@ export default function SchedulePage() {
   const [docName, setDocName] = useState('');
   const [docTerm, setDocTerm] = useState('');
   const docInputRef = useRef<HTMLInputElement>(null);
+
+  // 按周切换：0 表示「全部周」
+  const [selectedWeek, setSelectedWeek] = useState(0);
 
   // 共用的可编辑预览
   const [parsed, setParsed] = useState<ParsedCourse[] | null>(null);
@@ -64,11 +68,14 @@ export default function SchedulePage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['schedule'] }),
   });
 
-  const courses = data?.courses ?? [];
+  const allCourses = data?.courses ?? [];
   const isImported = data?.source === 'imported';
-
-  const cellAt = (day: number, period: number): Course | undefined =>
-    courses.find((c) => c.dayOfWeek === day && period >= c.startPeriod && period <= c.endPeriod && c.startPeriod === period);
+  const maxWeek = inferMaxWeek(allCourses.map((c) => c.weeks));
+  // 按周过滤：选「全部周」时显示所有课，否则只显示该周有课的
+  const courses = selectedWeek === 0
+    ? allCourses
+    : allCourses.filter((c) => isActiveInWeek(c.weeks, selectedWeek));
+  const weekCourseCount = courses.length;
 
   const resetImport = () => {
     setShowImport(false);
@@ -352,32 +359,57 @@ export default function SchedulePage() {
 
       {data && (
         <>
-          <div className="term-badge">学期：{data.term} · 共 {courses.length} 门课程</div>
+          <div className="term-badge">学期：{data.term} · 共 {allCourses.length} 门课程</div>
+
+          <div className="week-nav">
+            <button className="btn-ghost" onClick={() => setSelectedWeek((w) => Math.max(0, w - 1))} disabled={selectedWeek <= 0}>‹ 上一周</button>
+            <span className="week-current">{selectedWeek === 0 ? '全部周' : `第 ${selectedWeek} 周`}</span>
+            <button className="btn-ghost" onClick={() => setSelectedWeek((w) => Math.min(maxWeek, w + 1))} disabled={selectedWeek >= maxWeek}>下一周 ›</button>
+            <select value={selectedWeek} onChange={(e) => setSelectedWeek(Number(e.target.value))}>
+              <option value={0}>全部周</option>
+              {Array.from({ length: maxWeek }, (_, i) => i + 1).map((w) => (
+                <option value={w} key={w}>第 {w} 周</option>
+              ))}
+            </select>
+            <span className="week-count">{selectedWeek === 0 ? '显示全部课程' : `本周 ${weekCourseCount} 门课`}</span>
+          </div>
+
           <div className="schedule-grid">
-            <div className="grid-corner">节次</div>
-            {DAY_LABELS.slice(0, 7).map((d) => (
-              <div className="grid-day" key={d}>{d}</div>
+            {/* 表头：第1行，第1列空角 + 7 天 */}
+            <div className="grid-corner" style={{ gridColumn: 1, gridRow: 1 }}>节次</div>
+            {DAY_LABELS.slice(0, 7).map((d, idx) => (
+              <div className="grid-day" key={d} style={{ gridColumn: idx + 2, gridRow: 1 }}>{d}</div>
             ))}
+            {/* 节次标签：第1列，第2行起 */}
             {PERIODS.map((p) => (
-              <div className="grid-row" key={p} style={{ display: 'contents' }}>
-                <div className="grid-period">第{p}节</div>
-                {[1, 2, 3, 4, 5, 6, 7].map((day) => {
-                  const course = cellAt(day, p);
-                  return course ? (
-                    <div className={`course-cell span-${course.endPeriod - course.startPeriod + 1}`} key={`${day}-${p}`}>
-                      <strong>{course.name}</strong>
-                      <span>{course.location}</span>
-                      <span>{course.teacher}{course.weeks ? ` · ${course.weeks}` : ''}</span>
-                    </div>
-                  ) : (
-                    <div className="empty-cell" key={`${day}-${p}`} />
-                  );
-                })}
-              </div>
+              <div className="grid-period" key={p} style={{ gridColumn: 1, gridRow: p + 1 }}>第{p}节</div>
             ))}
+            {/* 课程块：显式定位到 (星期列, 节次行)，按节次跨度合并；同一格多门课只显示一门 */}
+            {Array.from(
+              courses.reduce((map, c) => {
+                const key = `${c.dayOfWeek}-${c.startPeriod}`;
+                if (!map.has(key)) map.set(key, c);
+                return map;
+              }, new Map<string, Course>()).values(),
+            ).map((c) => {
+              const span = Math.max(1, Math.min(c.endPeriod - c.startPeriod + 1, PERIODS.length - c.startPeriod + 1));
+              return (
+                <div
+                  className="course-cell"
+                  key={c.id}
+                  style={{ gridColumn: c.dayOfWeek + 1, gridRow: `${c.startPeriod + 1} / span ${span}` }}
+                  title={`${c.name} · ${DAY_LABELS[c.dayOfWeek - 1]} 第${c.startPeriod}-${c.endPeriod}节 · ${c.weeks}`}
+                >
+                  <strong>{c.name}</strong>
+                  <span>{c.location}</span>
+                  <span>{c.teacher}{c.weeks ? ` · ${c.weeks}` : ''}</span>
+                </div>
+              );
+            })}
           </div>
           <div className="course-list">
-            <h3>课程列表</h3>
+            <h3>{selectedWeek === 0 ? '全部课程' : `第 ${selectedWeek} 周课程`}（{courses.length}）</h3>
+            {courses.length === 0 && <div className="muted">这一周没有课，好好休息～</div>}
             {courses.map((c) => (
               <div className="course-item" key={c.id}>
                 <span className="course-dot" />
