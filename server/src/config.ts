@@ -23,6 +23,10 @@ const envSchema = z.object({
   ZHENGFANG_PASSWORD: z.string().optional().default(''),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   COOKIE_SECURE: z.enum(['true', 'false']).optional(),
+  // 腾讯云 OCR（照片导入课表）。未配置时 OCR 接口返回明确的提示，不影响其它功能。
+  TENCENT_OCR_SECRET_ID: z.string().optional().default(''),
+  TENCENT_OCR_SECRET_KEY: z.string().optional().default(''),
+  TENCENT_OCR_REGION: z.string().default('ap-guangzhou'),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -1,5 +1,6 @@
 import { api } from './client';
 import type { AuthResponse, Classroom, Course } from '../types';
+import type { ParsedCourse } from '../scheduleParser';
 
 export const authApi = {
   login: (studentId: string, password: string) =>
@@ -12,9 +13,32 @@ export const authApi = {
 export interface ScheduleResult {
   term: string;
   courses: Course[];
+  source: 'imported' | 'gateway';
 }
 export const getSchedule = (term?: string) =>
   api.get<ScheduleResult>(`/api/schedule${term ? `?term=${encodeURIComponent(term)}` : ''}`);
+
+export interface ImportResult {
+  term: string;
+  courses: Course[];
+  source: 'imported';
+}
+export const importSchedule = (term: string, courses: ParsedCourse[]) =>
+  api.post<ImportResult>('/api/schedule/import', { term, courses });
+
+export const clearImportedSchedule = (term?: string) =>
+  api.delete<{ term: string; cleared: number }>(`/api/schedule/import${term ? `?term=${encodeURIComponent(term)}` : ''}`);
+
+export interface OcrResult {
+  courses: ParsedCourse[];
+  rawLines: string[];
+}
+export interface RecognizeOptions {
+  width?: number;
+  height?: number;
+}
+export const recognizeScheduleImage = (image: string, options?: RecognizeOptions) =>
+  api.post<OcrResult>('/api/schedule/ocr', { image, ...options });
 
 export interface EmptyClassroomResult {
   query: { building?: string; dayOfWeek: number; period: number; term: string };

@@ -44,7 +44,8 @@ export function createApp(): express.Express {
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   }));
-  app.use(express.json({ limit: '64kb' }));
+  // 课表照片以 base64 传输，需放宽 body 限制（图片上限约 12MB）
+  app.use(express.json({ limit: '16mb' }));
   app.use(requestContext);
 
   // 健康检查

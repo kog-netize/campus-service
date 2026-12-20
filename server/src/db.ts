@@ -30,4 +30,20 @@ db.exec(`
     created_at  TEXT NOT NULL DEFAULT (datetime('now'))
   );
   CREATE INDEX IF NOT EXISTS idx_refresh_user ON refresh_tokens(user_id);
+
+  -- 用户从教务系统导入的课表（服务器只存课表数据，不存教务账号）
+  CREATE TABLE IF NOT EXISTS user_courses (
+    id           TEXT PRIMARY KEY,
+    user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    term         TEXT NOT NULL,
+    name         TEXT NOT NULL,
+    teacher      TEXT NOT NULL DEFAULT '',
+    location     TEXT NOT NULL DEFAULT '',
+    day_of_week  INTEGER NOT NULL,
+    start_period INTEGER NOT NULL,
+    end_period   INTEGER NOT NULL,
+    weeks        TEXT NOT NULL DEFAULT '',
+    created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_usercourses_user_term ON user_courses(user_id, term);
 `);
