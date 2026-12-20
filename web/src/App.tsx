@@ -4,6 +4,7 @@ import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import SchedulePage from './pages/SchedulePage';
 import ClassroomPage from './pages/ClassroomPage';
+import AgentPage from './pages/AgentPage';
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -26,6 +27,7 @@ export default function App() {
       >
         <Route path="/schedule" element={<SchedulePage />} />
         <Route path="/classrooms" element={<ClassroomPage />} />
+        <Route path="/agent" element={<AgentPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/schedule" replace />} />
     </Routes>
