@@ -58,3 +58,19 @@ export const getEmptyClassrooms = (params: EmptyClassroomParams) => {
   if (params.term) search.set('term', params.term);
   return api.get<EmptyClassroomResult>(`/api/classrooms/empty?${search.toString()}`);
 };
+
+export interface AgentToolCall {
+  name: string;
+  arguments: Record<string, unknown>;
+  result: unknown;
+}
+export interface AgentReply {
+  answer: string;
+  toolCalls: AgentToolCall[];
+  model: string;
+  usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
+  rounds: number;
+}
+export interface ChatTurn { role: 'user' | 'assistant'; content: string }
+export const chatWithAgent = (message: string, history: ChatTurn[] = []) =>
+  api.post<AgentReply>('/api/agent/chat', { message, history });
