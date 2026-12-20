@@ -46,8 +46,13 @@ export default function SchedulePage() {
   });
 
   const importMutation = useMutation({
-    mutationFn: () => importSchedule(docTerm || data?.term || term || '2026-2027-1', parsed ?? []),
-    onSuccess: () => {
+    mutationFn: () => {
+      const targetTerm = docTerm || data?.term || term || '2026-2027-1';
+      return importSchedule(targetTerm, parsed ?? []).then((res) => ({ ...res, targetTerm }));
+    },
+    onSuccess: (res) => {
+      // 导入后自动切到导入所用的学期，避免页面查另一个学期导致“看不到/日期对不上”
+      setTerm(res.targetTerm);
       queryClient.invalidateQueries({ queryKey: ['schedule'] });
       resetImport();
     },
@@ -91,6 +96,7 @@ export default function SchedulePage() {
       setImportError('请选择图片文件');
       return;
     }
+    setParsed(null);
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = reader.result as string;
@@ -135,6 +141,7 @@ export default function SchedulePage() {
   const handleSelectDoc = async (file?: File) => {
     if (!file) return;
     setImportError('');
+    setParsed(null);
     try {
       const text = await readDocument(file);
       const result = parseScheduleDocument(text);
@@ -232,7 +239,10 @@ export default function SchedulePage() {
                 type="file"
                 accept="image/*"
                 className="hidden-file-input"
-                onChange={(e) => handleSelectImage(e.target.files?.[0])}
+                onChange={(e) => {
+                  handleSelectImage(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
               />
               <button className="btn-ghost" onClick={() => fileInputRef.current?.click()}>
                 {imagePreview ? '重新选择照片' : '选择课表照片'}
@@ -259,7 +269,10 @@ export default function SchedulePage() {
                 type="file"
                 accept=".doc,.rtf,.txt"
                 className="hidden-file-input"
-                onChange={(e) => handleSelectDoc(e.target.files?.[0])}
+                onChange={(e) => {
+                  handleSelectDoc(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
               />
               <button className="btn-ghost" onClick={() => docInputRef.current?.click()}>
                 {docName ? `重新选择文档（当前：${docName}）` : '选择课表文档'}
