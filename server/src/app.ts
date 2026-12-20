@@ -10,6 +10,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRouter } from './modules/auth/controller.js';
 import { scheduleRouter } from './modules/schedule/controller.js';
 import { classroomRouter } from './modules/classroom/controller.js';
+import { agentRouter } from './modules/agent/controller.js';
 import { db } from './db.js';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -65,6 +66,7 @@ export function createApp(): express.Express {
   app.use('/api/auth', authRouter);
   app.use('/api/schedule', scheduleRouter);
   app.use('/api/classrooms', classroomRouter);
+  app.use('/api/agent', agentRouter);
 
   // 生产环境同源托管前端构建产物
   const webDist = path.resolve(dir, '../../web/dist');
